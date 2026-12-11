@@ -1,0 +1,5 @@
+node_modules/
+dist/
+evidence/
+base.obj
+parts.json

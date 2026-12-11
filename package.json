@@ -1,0 +1,25 @@
+{
+  "name": "cobra-kai",
+  "version": "1.0.0",
+  "description": "Karate Rivals • jogo de luta 3D em português",
+  "scripts": {
+    "test": "node tests/combat.js",
+    "dev": "vite",
+    "build": "vite build --base=./",
+    "e2e": "node tests/browser.js"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "playwright": "^1.66.0",
+    "three": "^0.180.0",
+    "vite": "^7.3.8"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "prettier": "^3.10.2"
+  },
+  "private": true
+}
