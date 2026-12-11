@@ -7,11 +7,15 @@ export function decide(f, o, level, random = Math.random) {
   f.delay = 0.095 + (1 - skill) * (0.22 + random() * 0.32);
   const plan = (f.plan = {});
   const repeated =
-    o.history.length >= 3 && new Set(o.history.slice(-3)).size === 1;
+    o.counter <= 0 &&
+    o.window > -0.6 &&
+    o.history.length >= 3 &&
+    new Set(o.history.slice(-3)).size === 1;
   const danger = o.move && o.t < o.move.wind && d < 1.45;
   if (
     (danger || (repeated && d < 1.25)) &&
-    random() < skill + (repeated ? 0.22 : 0)
+    f.counter <= 0 &&
+    random() < Math.min(0.94, skill + (repeated ? 0.22 : 0))
   ) {
     if (random() < 0.24 && f.energy > 22) plan.dodge = true;
     else {

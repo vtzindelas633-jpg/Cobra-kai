@@ -11,7 +11,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({
-    hasTouch: true,
+    hasTouch: false,
     viewport: { width: 1366, height: 768 },
   });
   let errors = [];
@@ -23,7 +23,7 @@ try {
     console.error(e);
   });
   page.on("console", (e) => {
-    if (e.type() === "error") console.log(e.text());
+    if (e.type() === "error") errors.push(e.text());
   });
   page.setDefaultTimeout(15000);
   await page.goto(process.env.URL || "http://127.0.0.1:5173");
@@ -66,11 +66,16 @@ try {
   await click("back");
   await click("help");
   assert.ok(
-    (await page.locator(".box").first().innerText())
+    (await page.locator(".box .line").nth(3).locator("kbd").first().innerText())
       .toUpperCase()
       .includes("F"),
   );
   await click("back");
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setTouchEmulationEnabled", {
+    enabled: true,
+    maxTouchPoints: 5,
+  });
   await page.setViewportSize({ width: 844, height: 390 });
   await shot("mobile");
   await click("modes");
@@ -81,6 +86,7 @@ try {
   await click("pick4");
   await click("choose");
   await click("stage6");
+  await shot("arenas");
   await click("start");
   await shot("versus");
   await page.keyboard.down("ArrowLeft");
@@ -113,13 +119,13 @@ try {
   await shot("result");
   await click("replay");
   await click("skip");
+  await click("again");
   await click("start");
   await click("pause");
   await click("main");
   await click("play5");
   await click("choose");
   await click("start");
-  const session = await page.context().newCDPSession(page);
   const stick = await page.locator("#stick").boundingBox();
   const kick = await page.locator('[data-touch="4"]').boundingBox();
   const point = (r, id, scale) => ({
@@ -137,6 +143,24 @@ try {
     () => parseFloat(document.querySelector("#hp1").style.width) < 100,
   );
   await send("touchEnd", []);
+  await click("pause");
+  await click("main");
+  for (const i of [1, 3, 4, 6]) {
+    await click("modes");
+    await click("play" + i);
+    if (i !== 1) await click("choose");
+    await click("start");
+    await click("pause");
+    await click("main");
+  }
+  await click("settings");
+  await page.selectOption("[data-key=quality]", "3");
+  await click("back");
+  await click("play5");
+  await click("choose");
+  await click("stage1");
+  await click("start");
+  await shot("ultra");
   await click("pause");
   await click("main");
   await page.setViewportSize({ width: 390, height: 844 });

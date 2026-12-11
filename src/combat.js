@@ -19,6 +19,8 @@ export function create(a, b, opts = {}) {
     window: 0,
     state: "idle",
     t: 0,
+    guard: 0,
+    dip: 0,
     counter: 0,
     delay: 0,
     plan: {},
@@ -45,6 +47,17 @@ function has(f, i) {
   return f.c.style === i || f.boost === i;
 }
 function update(f, o, input) {
+  f.guard += clamp(
+    Number(!!input.block && !f.move && f.state !== "hurt") - f.guard,
+    -dt * 11,
+    dt * 12,
+  );
+  f.dip += clamp(
+    Number(!!input.block && !!input.down && !f.move && f.state !== "hurt") -
+      f.dip,
+    -dt * 9,
+    dt * 10,
+  );
   f.delay -= dt;
   f.t += dt;
   f.window -= dt;
@@ -178,7 +191,7 @@ function strike(g, f, o) {
       f.score++;
       g.call = "Ponto • " + f.c.name;
     }
-    g.signal = f.dir;
+    g.signal = m.key === "v" && g.opts.noSweep ? -f.dir : f.dir;
     g.break = 1.18;
   }
 }
@@ -191,6 +204,9 @@ export function tick(g, p1 = {}, p2 = {}) {
     if (g.break <= 0)
       for (const f of [a, b]) {
         state(f, "idle");
+        f.counter = f.window = f.delay = 0;
+        f.guard = f.dip = 0;
+        f.plan = {};
         f.x = -0.78 * f.dir;
         f.z = 0;
         f.hp = 100;

@@ -30,7 +30,7 @@ export async function load() {
 }
 export function section(parent, names, palette) {
   const geos = names.split(" ").map((name) => {
-    let g = meshes[name].clone(),
+    let g = ((palette.lite && meshes[name + "Lite"]) || meshes[name]).clone(),
       p = g.attributes.position,
       col = new T.Color("#" + (palette[name] || palette.skin)),
       a = [],

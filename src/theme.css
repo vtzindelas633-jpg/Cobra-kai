@@ -634,3 +634,44 @@ input {
 [hidden] {
   display: none !important;
 }
+.arena .grid button {
+  padding: 0.36em 0.8em 0.36em 0.4em;
+}
+.thumb {
+  width: 26%;
+  height: clamp(32px, 7vh, 88px);
+  background-image: url(/indoor.webp);
+  background-size: 200% 400%;
+  background-position: 0 11%;
+}
+.t1 {
+  background-position: 100% 11%;
+}
+.t2 {
+  background-position: 0 77%;
+}
+.t3 {
+  background-position: 100% 77%;
+}
+.t4,
+.t5,
+.t6 {
+  background-image: url(/open.webp);
+  background-size: 165% 300%;
+  background-position: 50% 0;
+}
+.t5 {
+  background-position: 50% 50%;
+}
+.t6 {
+  background-position: 50% 100%;
+}
+@media (max-height: 500px) {
+  .arena .grid button {
+    font-size: 1.05rem;
+    padding: 0.2em;
+  }
+  .thumb {
+    height: 6vh;
+  }
+}

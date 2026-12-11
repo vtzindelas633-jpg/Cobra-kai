@@ -82,3 +82,33 @@ test("IA alcança o jogador e vence em cada dificuldade", () => {
     assert.equal(g.winner, 1);
   }
 });
+test("Combo exclusivo e gasto de energia", () => {
+  const g = match(),
+    [a, b] = close(g);
+  run(g, 0.3, { hit: "j" });
+  run(g, 0.3, { hit: "j" });
+  run(g, 0.4, { hit: "k" });
+  assert.equal(a.combo, 3);
+  assert.equal(g.events.at(-1).kind, "Sequência especial");
+  assert.ok(b.hp < 70);
+  a.energy = 0;
+  run(g, 0.1, { hit: "s" });
+  assert.notEqual(a.move?.key, "s");
+});
+test("Quebra da guarda e atordoamento", () => {
+  const g = match(),
+    [a, b] = close(g);
+  b.balance = 5;
+  run(g, 0.4, { hit: "k" }, { block: true });
+  assert.equal(b.state, "hurt");
+  assert.ok(b.hp < 100);
+  assert.equal(g.events[0].kind, "Quebra de guarda");
+});
+test("Tempo esgotado e prorrogação", () => {
+  const g = match({ time: 0.1 });
+  run(g, 0.3);
+  assert.ok(g.time > 14);
+  g.fighters[1].hp = 90;
+  run(g, 15);
+  assert.equal(g.winner, 0);
+});

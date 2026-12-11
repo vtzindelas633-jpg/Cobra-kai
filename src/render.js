@@ -1,3 +1,4 @@
+import { Reflector } from "three/addons/objects/Reflector.js";
 import * as T from "three";
 import { backs, load } from "./resources.js";
 import { fighter } from "./animation.js";
@@ -71,6 +72,22 @@ export async function engine(canvas) {
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
+  const reflection = new Reflector(new T.PlaneGeometry(16, 8), {
+    textureWidth: 512,
+    textureHeight: 256,
+    multisample: 0,
+    clipBias: 0.002,
+  });
+  reflection.rotation.x = -Math.PI / 2;
+  reflection.position.y = 0.002;
+  reflection.material.transparent = true;
+  reflection.material.depthWrite = false;
+  reflection.material.fragmentShader =
+    reflection.material.fragmentShader.replace(
+      "#include <colorspace_fragment>",
+      "#include <colorspace_fragment>\n gl_FragColor.a = .12;",
+    );
+  room.add(reflection);
   let key = new T.DirectionalLight(0xffebd6, 2.15),
     rim = new T.DirectionalLight(0xffae62, 3.7);
   key.position.set(-2, 5, 3);
@@ -145,6 +162,7 @@ export async function engine(canvas) {
   addEventListener("resize", size);
   function setQuality(q) {
     quality = q;
+    reflection.visible = q === 3;
     ratio = Math.min(devicePixelRatio, [0.75, 1, 1.4, 2][q]);
     size();
     gl.shadowMap.enabled = q > 0;
@@ -162,7 +180,7 @@ export async function engine(canvas) {
       });
     }
     models = g.fighters.map(({ c }, i) =>
-      fighter(c, i && c === g.fighters[0].c),
+      fighter(c, i && c === g.fighters[0].c, quality === 0),
     );
     for (let m of models) scene.add(m.root);
     ref = null;
@@ -176,7 +194,7 @@ export async function engine(canvas) {
         hair: 1,
         size: 1,
       };
-      ref = fighter(c);
+      ref = fighter(c, false, true);
       scene.add(ref.root);
       ref.info = {
         referee: true,
@@ -267,7 +285,10 @@ export async function engine(canvas) {
         1 - Math.exp(-delta * 6),
       );
       camera.lookAt(camera.position.x + shake * (Math.random() - 0.5), 0.91, 0);
-      wall.position.x = camera.position.x * 0.65;
+      wall.position.x = camera.position.x * 0.82;
+      wall.scale.y = Math.max(1, (camera.position.z + 4) * 0.095);
+      wall.position.y = 2.39 * wall.scale.y;
+      floor.scale.y = Math.max(1, camera.position.z / 4);
       wall.scale.x = Math.max(
         1,
         (camera.position.z + 4) * camera.aspect * 0.049,

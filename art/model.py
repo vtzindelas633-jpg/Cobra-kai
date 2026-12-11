@@ -82,4 +82,18 @@ loft('wrap',[(.177,.044),(.199,.042),(.204,.044),(.237,.043),(.24,.046),(.274,.0
 loft('glove',[(.244,.036,.041),(.29,.055,.059),(.338,.054,.06),(.357,.038,.049),(.367,.001,.001)])
 oval('glove',.044,.302,0,.022,.041,.027)
 loft('band',[(.201,.0445),(.21,.0445)])
+# Cluster small facial and hair details for distant views.
+for name,(points,faces) in list(parts.items()):
+ if not name.startswith(('face','hair','foot')):continue
+ points=np.array(points)
+ ids,faces=np.unique(np.array(faces),return_inverse=True)
+ points=points[ids];faces=faces.reshape(-1,3)
+ parts[name]=(points.tolist(),faces.tolist())
+ _,mapping=np.unique(np.rint(points/(.009 if name=='face' else .014)),axis=0,return_inverse=True)
+ mapping=mapping.flatten()
+ count=np.bincount(mapping)
+ reduced=np.stack([np.bincount(mapping,weights=a)/count for a in points.T],axis=1)
+ tris=mapping[faces]
+ tris=tris[np.all(np.diff(np.sort(tris,axis=1),axis=1)!=0,axis=1)]
+ parts[name+'Lite']=(reduced.tolist(),tris.tolist())
 json.dump(parts,open('parts.json','w'))

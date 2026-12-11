@@ -19,22 +19,25 @@ export function read(i, dir) {
   let pad = navigator.getGamepads?.()[i];
   const codes = save.bindings.slice(i * 8, i * 8 + 8);
   const [left, right, low, p, k, b, d, s] = codes;
-  if (pad) {
+  {
     [14, 15, 13, 0, 1, 4, 5, 2].forEach((n, j) =>
       key(
-        codes[j],
-        pad.buttons[n]?.pressed ||
-          (j === 0 && pad.axes[0] < -0.4) ||
-          (j === 1 && pad.axes[0] > 0.4) ||
-          (j === 2 && pad.axes[1] > 0.4),
+        "pad" + codes[j],
+        pad &&
+          (pad.buttons[n]?.pressed ||
+            (j === 0 && pad.axes[0] < -0.4) ||
+            (j === 1 && pad.axes[0] > 0.4) ||
+            (j === 2 && pad.axes[1] > 0.4)),
       ),
     );
   }
-  let a = (!i && axis) || Number(held.has(right)) - Number(held.has(left)),
-    c = (!i && down) || held.has(low);
-  let hit = pressed.has(s)
+  const active = (set, k) => set.has(k) || set.has("pad" + k);
+  let a =
+      (!i && axis) || Number(active(held, right)) - Number(active(held, left)),
+    c = (!i && down) || active(held, low);
+  let hit = active(pressed, s)
     ? "s"
-    : pressed.has(k)
+    : active(pressed, k)
       ? c
         ? "v"
         : a === dir
@@ -42,7 +45,7 @@ export function read(i, dir) {
           : a === -dir
             ? "r"
             : "k"
-      : pressed.has(p)
+      : active(pressed, p)
         ? a === dir
           ? "h"
           : "j"
@@ -51,10 +54,13 @@ export function read(i, dir) {
     axis: a,
     down: c,
     hit,
-    block: held.has(b),
-    dodge: pressed.has(d),
+    block: active(held, b),
+    dodge: active(pressed, d),
   };
-  codes.forEach((x) => pressed.delete(x));
+  codes.forEach((x) => {
+    pressed.delete(x);
+    pressed.delete("pad" + x);
+  });
   return out;
 }
 export function touch() {

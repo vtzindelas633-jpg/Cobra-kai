@@ -152,7 +152,11 @@ function show(s, remember = true) {
       "<h2>Escolha a arena</h2>" +
         grid(
           arenas.map((a, i) =>
-            button("stage" + i, a, i === arena ? "active" : ""),
+            button(
+              "stage" + i,
+              '<span class="thumb t' + i + '"></span>' + a,
+              i === arena ? "active" : "",
+            ),
           ),
         ) +
         (mode !== 7 && mode !== 5
@@ -175,7 +179,7 @@ function show(s, remember = true) {
               : n % 7;
     let text =
       mode === 1
-        ? `<h2>${title}</h2><p><b>${name}</b> — ${line}</p>`
+        ? `<small>Capítulo ${(save.chapter % 4) + 1} de 4${save.chapter % 4 ? " • Estilo extra " + styles[[2, 0, 3][(save.chapter % 4) - 1]] : ""}</small><h2>${title}</h2><p><b>${name}</b> — ${line}</p>`
         : mode === 6
           ? `<h2>Carreira • ${save.career} vitórias</h2><p>Uma técnica complementar a cada três vitórias.</p>`
           : "<h2>" + modes[mode] + "</h2>";
@@ -278,7 +282,12 @@ async function start() {
     points: [2, 3].includes(mode) ? save.points : 0,
     noSweep: save.noSweep,
     time: [2, 3].includes(mode) ? save.round : 90,
-    boost: mode === 6 ? save.boost : -1,
+    boost:
+      mode === 6
+        ? save.boost
+        : mode === 1 && save.chapter % 4
+          ? [2, 0, 3][(save.chapter % 4) - 1]
+          : -1,
   });
   g.fighters[0].hp = carry;
   renderer.size();
@@ -320,6 +329,7 @@ function pause() {
 function result() {
   screen = "result";
   let won = g.winner === 0;
+  const resetRun = !won && [2, 3, 4].includes(mode);
   more = finish(mode, n, won);
   let msg =
     mode === 1 && won && !more
@@ -337,8 +347,14 @@ function result() {
         : "Derrota",
     msg,
     cta(
-      more ? "next" : won ? "again" : "start",
-      more ? "Continuar" : won ? "Jogar de novo" : "Revanche",
+      more ? "next" : won || resetRun ? "again" : "start",
+      more
+        ? "Continuar"
+        : resetRun
+          ? "Recomeçar"
+          : won
+            ? "Jogar de novo"
+            : "Revanche",
     ) + button("replay", "Replay"),
   );
 }
@@ -488,9 +504,9 @@ function loop(now) {
   if (renderer && g) {
     if (screen === "fight") {
       ttl -= delta;
-      stop -= delta;
-      if (stop <= 0) acc += delta;
-      while (acc >= dt && g.winner === null) {
+      acc += Math.max(0, delta - stop);
+      stop = Math.max(0, stop - delta);
+      while (acc >= dt && g.winner === null && stop <= 0) {
         let prev = g.fighters.map((f) => [
           f.move,
           Math.floor(f.step / Math.PI),
@@ -512,6 +528,11 @@ function loop(now) {
           call = e.kind === "block" ? "Bloqueio" : e.kind;
           ttl = 0.54;
         }
+      }
+      if (stop > 0 && acc > 0) {
+        const consumed = Math.min(stop, acc);
+        acc -= consumed;
+        stop -= consumed;
       }
       if (g.winner !== null) {
         acc = 0;

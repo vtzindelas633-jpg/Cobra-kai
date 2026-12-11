@@ -23,13 +23,14 @@ function limb(first, last, a, b, pole, l, h) {
   bone(first, a, mid, l);
   bone(last, mid, b, h);
 }
-export function fighter(c, alt = false) {
+export function fighter(c, alt = false, lite = false) {
   const root = new T.Group(),
     body = new T.Group();
   root.add(body);
   const dark = "181823",
     gi = alt ? "ded8d1" : c.gi;
   let p = {
+    lite,
     skin: c.skin,
     headband: c.accent,
     gi,
@@ -85,8 +86,8 @@ export function fighter(c, alt = false) {
         e = extension(f),
         walk = f.state === "walk",
         hurt = f.state === "hurt" ? Math.sin(Math.PI * clamp(f.t / f.stun)) : 0;
-      let crouch = f.state === "low" ? 1 : f.state === "dodge" ? 0.54 : 0,
-        block = f.state === "block" || crouch === 1;
+      let crouch = f.state === "dodge" ? Math.abs(f.z) : f.dip || 0,
+        block = f.guard || 0;
       let pulse = Math.sin(time * (4 + c.id * 0.21) + c.id),
         stride = walk ? Math.sin(f.step) : 0;
       let sign = m && ["h", "l", "r", "s"].includes(m.key) ? -1 : 1;
@@ -110,20 +111,16 @@ export function fighter(c, alt = false) {
         0.13 * hurt -
         0.04 * prep +
         0.05 * e;
-      let pivot = vec(e * 0.08 - hurt * 0.11, base, 0);
-      let yaw =
-        1.03 + 0.05 * (c.id % 4) + spin + (sign === -1 ? 0.96 : -0.18) * e;
+      let pivot = vec(e * (m?.kick ? 0.185 : 0.135) - hurt * 0.11, base, 0);
+      body.rotation.y = spin;
+      if (m?.key === "v") pivot.y -= 0.14 * e;
+      let yaw = 1.03 + 0.05 * (c.id % 4) + (sign === -1 ? 0.96 : -0.18) * e;
       torso.position.copy(pivot);
       torso.rotation.set(0, yaw, -tilt, "ZYX");
       head.position.copy(
         vec(0, 0.514, 0).applyQuaternion(torso.quaternion).add(pivot),
       );
-      head.rotation.set(
-        0.09 + 0.12 * block + 0.22 * hurt,
-        1.42 + spin,
-        0,
-        "YXZ",
-      );
+      head.rotation.set(0.09 + 0.12 * block + 0.22 * hurt, 1.42, 0, "YXZ");
       const fall = dead ? smooth((f.fall || 0) / 0.62) : 0;
       body.rotation.z = fall * 1.5;
       body.position.y = fall * 0.19;
@@ -146,14 +143,28 @@ export function fighter(c, alt = false) {
           base + (front ? 0.516 : 0.579) - 0.03 * (c.id % 4),
           s * 0.148,
         );
-        if (block) fist.set(0.255, base + 0.65, s * 0.102);
+        if (block) fist.lerp(vec(0.255, base + 0.65, s * 0.102), block);
+        if (m?.kick) fist.x -= e * 0.17;
+
         if (hurt) fist.y -= hurt * 0.26;
-        let hip = pivot.clone().add(vec(0.045 * s, 0, 0.097 * s)),
+        let hip = pivot
+            .clone()
+            .add(
+              vec(
+                0.045 * s + (m?.kick && attacking ? 0.09 * e : 0),
+                0,
+                0.097 * s,
+              ),
+            ),
           ankle = vec(
             s * (0.31 + 0.105 * stride),
             0.078 + (walk ? Math.max(0, s * Math.cos(f.step)) * 0.082 : 0),
             s * 0.17,
           );
+        if (m?.kick && !attacking) {
+          ankle.x += e * (0.03 - ankle.x);
+          ankle.z *= 1 - 0.5 * e;
+        }
         if (f.referee) {
           ankle.set(0, 0.078, 0.17 * s);
           fist.set(0.14, base - 0.17, 0.28 * s);
@@ -163,7 +174,7 @@ export function fighter(c, alt = false) {
           let aim = target(f, o),
             end = vec(aim.x / c.size, aim.y / c.size, 0);
           if (m.kick) {
-            ankle.lerp(vec(0.24, 0.69, 0.16 * s), prep);
+            ankle.lerp(vec(0.24, m.key === "v" ? 0.22 : 0.69, 0.16 * s), prep);
             ankle.lerp(end.add(vec(-0.09, -0.015, 0)), e);
             if (["s", "r", "v"].includes(m.key))
               ankle.z += s * 0.35 * Math.sin(e * Math.PI);
@@ -186,7 +197,7 @@ export function fighter(c, alt = false) {
         foot.rotation.set(
           0,
           1.56 - s * 0.24,
-          attacking && m.kick ? -0.38 * e : 0,
+          attacking && m.kick ? -0.38 * e : m?.kick ? -0.45 * e : 0,
           "YXZ",
         );
       }
